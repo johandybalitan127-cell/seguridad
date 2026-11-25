@@ -1,0 +1,39 @@
+{
+  "name": "securevault",
+  "version": "1.0.0",
+  "description": "SecureVault: Sistema seguro en Node.js con OWASP Top 10, AES-256-GCM y Argon2id",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "security",
+    "owasp",
+    "aes-256-gcm",
+    "argon2id",
+    "express",
+    "sequelize"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "argon2": "^0.45.2",
+    "connect-session-sequelize": "^8.0.6",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0",
+    "sequelize": "^6.37.8",
+    "sqlite3": "^5.1.7",
+    "zod": "^4.6.7"
+  }
+}

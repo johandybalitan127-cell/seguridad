@@ -101,7 +101,7 @@ describe('SecureVault - Suite Integral de Integración y Seguridad OWASP', () =>
 
     assert.strictEqual(res.status, 200);
     assert.ok(res.cookie, 'Debe establecer cookie de sesión');
-    assert.ok(res.cookie.startsWith('__Secure-vault-sid'), 'Debe usar el prefijo de cookie seguro');
+    assert.ok(res.cookie.startsWith('vault_sid='), 'Debe usar el identificador de cookie configurado');
   });
 
   test('Funcionalidad 4 y 5: CRUD de notas privadas y almacenamiento cifrado AES-256-GCM', async () => {

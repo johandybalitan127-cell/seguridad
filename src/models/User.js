@@ -1,26 +1,32 @@
 import { DataTypes, Model } from 'sequelize';
 import { sequelize } from '../config/database.js';
-import { encryptAESGCM, decryptAESGCM } from '../services/crypto.service.js';
+import { decryptAESGCM, maskSensitiveData } from '../services/crypto.service.js';
 
 class User extends Model {
   // Getter virtual para obtener el dato sensible del perfil descifrado en memoria
   get decryptedSensitiveData() {
     if (!this.encryptedSensitiveProfileData) return null;
     try {
-      return decryptAESGCM(this.encryptedSensitiveProfileData, this.id);
+      return decryptAESGCM(this.encryptedSensitiveProfileData);
     } catch {
       return '[Error al descifrar dato sensible]';
     }
   }
 
-  // Método seguro para serializar datos a enviar al cliente (evita fugar contraseñas o hashes)
-  toSafeJSON() {
+  // RF-05: Mostrar el dato sensible enmascarado (***-***-1234)
+  get maskedSensitiveData() {
+    const raw = this.decryptedSensitiveData;
+    return maskSensitiveData(raw);
+  }
+
+  // Método seguro para serializar datos a enviar al cliente
+  toSafeJSON(showFullSensitive = false) {
     return {
       id: this.id,
       name: this.name,
       email: this.email,
       role: this.role,
-      sensitiveProfileData: this.decryptedSensitiveData,
+      sensitiveProfileData: showFullSensitive ? this.decryptedSensitiveData : this.maskedSensitiveData,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt
     };

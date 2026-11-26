@@ -1,0 +1,35 @@
+name: SecureVault CI Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  security-and-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v4
+
+    - name: Configurar Node.js LTS
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: 'npm'
+
+    - name: Instalación limpia de dependencias (npm ci - A03)
+      run: npm ci
+
+    - name: Auditoría de seguridad de dependencias (npm audit - A03)
+      run: npm audit --audit-level=high
+
+    - name: Ejecutar pruebas automatizadas (A08)
+      env:
+        NODE_ENV: test
+        USE_SQLITE: "true"
+        DATA_ENCRYPTION_KEY: "94U8kYV237m9+0O/Q9qY6Zp0k+n+b5V6xXmR8/YxH0w="
+        SESSION_SECRET: "ci_pipeline_secure_vault_session_secret_2026_test"
+      run: npm test

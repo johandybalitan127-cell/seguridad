@@ -59,8 +59,8 @@ export async function createNote(req, res, next) {
     const userId = req.session.userId;
     const { title, content } = req.body;
 
-    // Cifrar el contenido con AES-256-GCM ligando el userId como Additional Authenticated Data (AAD)
-    const encryptedContent = encryptAESGCM(content, userId);
+    // Cifrar el contenido con AES-256-GCM
+    const encryptedContent = encryptAESGCM(content);
 
     const note = await Note.create({
       title,
@@ -107,7 +107,7 @@ export async function updateNote(req, res, next) {
 
     if (title) note.title = title;
     if (content) {
-      note.encryptedContent = encryptAESGCM(content, userId);
+      note.encryptedContent = encryptAESGCM(content);
     }
 
     await note.save();

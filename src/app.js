@@ -16,6 +16,9 @@ import healthRoutes from './routes/health.routes.js';
 
 const app = express();
 
+// Requisito Sección 6: Para proxies inversos / PaaS en producción (Render, Railway, Nginx)
+app.set('trust proxy', 1);
+
 // Configuración de almacenamiento persistente de sesiones en la BD
 const SequelizeStore = ConnectSessionSequelize(session.Store);
 export const sessionStore = new SequelizeStore({

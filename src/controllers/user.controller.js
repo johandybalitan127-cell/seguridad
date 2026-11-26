@@ -34,8 +34,7 @@ export async function updateProfile(req, res, next) {
     }
 
     if (sensitiveProfileData !== undefined) {
-      // Cifrado con AES-256-GCM ligando criptográficamente el userId
-      user.encryptedSensitiveProfileData = encryptAESGCM(sensitiveProfileData, user.id);
+      user.encryptedSensitiveProfileData = encryptAESGCM(sensitiveProfileData);
     }
 
     await user.save();

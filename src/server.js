@@ -53,6 +53,16 @@ async function bootstrap() {
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
 
+    // OWASP A10: Manejo seguro de condiciones excepcionales y promesas no capturadas
+    process.on('unhandledRejection', (reason, promise) => {
+      logger.error({ reason }, 'Unhandled Rejection detectado en el proceso');
+    });
+
+    process.on('uncaughtException', (error) => {
+      logger.fatal({ err: error }, 'Uncaught Exception crítica. Finalizando proceso...');
+      process.exit(1);
+    });
+
   } catch (error) {
     logger.fatal({ err: error }, 'Fallo fatal al inicializar la aplicación');
     process.exit(1);

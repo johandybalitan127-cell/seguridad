@@ -12,7 +12,7 @@ const envSchema = z.object({
   DB_USER: z.string().default('postgres'),
   DB_PASSWORD: z.string().default('postgres_secure_pass'),
   USE_SQLITE: z.enum(['true', 'false']).default('false').transform(val => val === 'true'),
-  ENCRYPTION_KEY_HEX: z.string().length(64, 'ENCRYPTION_KEY_HEX debe tener exactamente 64 caracteres hexadecimales (32 bytes)'),
+  DATA_ENCRYPTION_KEY: z.string().min(40, 'DATA_ENCRYPTION_KEY debe ser una llave de 32 bytes en base64'),
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET debe tener al menos 32 caracteres para seguridad'),
   APP_URL: z.string().url().default('http://localhost:3000')
 });

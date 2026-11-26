@@ -1,9 +1,9 @@
-import { test, describe, before, after } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashPassword, verifyPassword, encryptAESGCM, decryptAESGCM, generateSecureToken } from '../src/services/crypto.service.js';
+import { hashPassword, verifyPassword, encryptAESGCM, decryptAESGCM, maskSensitiveData, generateSecureToken } from '../src/services/crypto.service.js';
 
-describe('Servicio Criptográfico - Cifrado y Hashing', () => {
-  test('Argon2id: debe generar hash y verificar contraseñas correctamente', async () => {
+describe('Servicio Criptográfico - Cifrado y Hashing según Documento', () => {
+  test('Argon2id: debe generar hash con $argon2id$ y verificar contraseñas', async () => {
     const rawPass = 'SecretP@ssw0rd2026!';
     const hash = await hashPassword(rawPass);
 
@@ -15,34 +15,41 @@ describe('Servicio Criptográfico - Cifrado y Hashing', () => {
     assert.strictEqual(isWrongMatch, false, 'Una contraseña incorrecta debe fallar');
   });
 
-  test('AES-256-GCM: debe cifrar y descifrar preservando la integridad del contenido', () => {
+  test('AES-256-GCM: debe cifrar en formato [iv, tag, data].join(".") y descifrar', () => {
     const sensitiveData = 'DNI: 99887766-X | Saldo Secreto: $1,500,000 USD';
-    const aad = 'user-uuid-12345';
 
-    const encrypted = encryptAESGCM(sensitiveData, aad);
-    assert.ok(encrypted.includes(':'), 'El formato debe ser iv:authTag:ciphertext');
+    const encrypted = encryptAESGCM(sensitiveData);
+    assert.strictEqual(encrypted.split('.').length, 3, 'El formato debe ser iv.tag.data en base64');
 
-    const decrypted = decryptAESGCM(encrypted, aad);
+    const decrypted = decryptAESGCM(encrypted);
     assert.strictEqual(decrypted, sensitiveData, 'El texto descifrado debe coincidir con el original');
   });
 
-  test('AES-256-GCM: debe fallar si los datos asociados (AAD) no coinciden (Prevención de manipulación)', () => {
+  test('AES-256-GCM: debe fallar si el contenido es manipulado (Integridad GCM)', () => {
     const sensitiveData = 'Nota ultra secreta';
-    const originalAAD = 'user-uuid-1';
-    const fakeAAD = 'user-uuid-2';
-
-    const encrypted = encryptAESGCM(sensitiveData, originalAAD);
+    const encrypted = encryptAESGCM(sensitiveData);
+    const parts = encrypted.split('.');
+    
+    // Alterar un carácter del ciphertext
+    const tamperedData = parts[2].substring(0, parts[2].length - 2) + 'AA';
+    const tamperedPayload = [parts[0], parts[1], tamperedData].join('.');
 
     assert.throws(
-      () => decryptAESGCM(encrypted, fakeAAD),
+      () => decryptAESGCM(tamperedPayload),
       /Unsupported state or unable to authenticate data/,
-      'Debe lanzar error de autenticación si se cambia el contexto o usuario'
+      'Debe fallar si los datos fueron alterados en reposo'
     );
   });
 
+  test('RF-05: Enmascaramiento de dato sensible (***-***-1234)', () => {
+    assert.strictEqual(maskSensitiveData('9876543210'), '***-***-3210');
+    assert.strictEqual(maskSensitiveData('1234'), '***-1234');
+    assert.strictEqual(maskSensitiveData(null), null);
+  });
+
   test('Secure Token Generator: debe generar tokens únicos de longitud adecuada', () => {
-    const token1 = generateSecureToken(32);
-    const token2 = generateSecureToken(32);
+    const token1 = generateSecureToken();
+    const token2 = generateSecureToken();
 
     assert.strictEqual(token1.length, 64, '32 bytes en hex deben ser 64 caracteres');
     assert.notStrictEqual(token1, token2, 'Los tokens deben ser aleatorios y únicos');

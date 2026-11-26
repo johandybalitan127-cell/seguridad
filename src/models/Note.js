@@ -7,7 +7,7 @@ class Note extends Model {
   get decryptedContent() {
     if (!this.encryptedContent) return null;
     try {
-      return decryptAESGCM(this.encryptedContent, this.userId);
+      return decryptAESGCM(this.encryptedContent);
     } catch {
       return '[Error al descifrar contenido de la nota]';
     }

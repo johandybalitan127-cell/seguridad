@@ -2,27 +2,24 @@ import crypto from 'node:crypto';
 import argon2 from 'argon2';
 import { env } from '../config/env.js';
 
-// Verificación de la clave maestra: 32 bytes (256 bits)
-const MASTER_KEY = Buffer.from(env.ENCRYPTION_KEY_HEX, 'hex');
+// Verificación de la clave maestra: 32 bytes en base64 según especificación del laboratorio
+const MASTER_KEY = Buffer.from(env.DATA_ENCRYPTION_KEY, 'base64');
 if (MASTER_KEY.length !== 32) {
-  throw new Error('La clave de cifrado maestra debe ser exactamente de 32 bytes (256 bits)');
+  throw new Error('La clave DATA_ENCRYPTION_KEY debe tener exactamente 32 bytes en base64');
 }
 
 const ALGORITHM = 'aes-256-gcm';
-const IV_LENGTH = 12; // 96 bits recomendado para AES-GCM según NIST SP 800-38D
-const TAG_LENGTH = 16; // 128 bits de tag de autenticación
 
 /**
- * Hashea una contraseña usando Argon2id con parámetros endurecidos
- * OWASP A02: Cryptographic Failures mitigation
+ * Hashea una contraseña usando Argon2id con parámetros de la especificación
+ * memoryCost: 19456 (>= 19 MiB), timeCost: 2, parallelism: 1
  */
 export async function hashPassword(plainPassword) {
   return await argon2.hash(plainPassword, {
     type: argon2.argon2id,
-    memoryCost: 65536, // 64 MB
-    timeCost: 3,       // 3 iteraciones
-    parallelism: 1,
-    hashLength: 32
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1
   });
 }
 
@@ -38,90 +35,72 @@ export async function verifyPassword(hash, plainPassword) {
 }
 
 /**
- * Cifra texto plano usando AES-256-GCM (Cifrado Autenticado con Datos Asociados - AEAD)
- * Formato de salida: iv:authTag:ciphertext (codificado en hex)
+ * Cifrado AES-256-GCM con node:crypto según la especificación exacta del documento:
+ * Formato: [iv, tag, data].map(b => b.toString('base64')).join('.')
  * 
  * @param {string} plaintext - Texto a cifrar
- * @param {string} [aad] - Additional Authenticated Data opcional (ej: userId para ligar criptográficamente)
- * @returns {string} iv:authTag:ciphertext
+ * @returns {string} iv.tag.data en base64
  */
-export function encryptAESGCM(plaintext, aad = '') {
+export function encryptAESGCM(plaintext) {
   if (plaintext === null || plaintext === undefined) {
     return null;
   }
 
-  // Generar IV criptográficamente seguro y único por cada operación
-  const iv = crypto.randomBytes(IV_LENGTH);
+  const iv = crypto.randomBytes(12); // IV de 12 bytes aleatorio único por registro
+  const cipher = crypto.createCipheriv(ALGORITHM, MASTER_KEY, iv);
+  const data = Buffer.concat([cipher.update(String(plaintext), 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
 
-  const cipher = crypto.createCipheriv(ALGORITHM, MASTER_KEY, iv, {
-    authTagLength: TAG_LENGTH
-  });
-
-  if (aad) {
-    cipher.setAAD(Buffer.from(aad, 'utf8'));
-  }
-
-  let encrypted = cipher.update(String(plaintext), 'utf8', 'hex');
-  encrypted += cipher.final('hex');
-
-  const authTag = cipher.getAuthTag().toString('hex');
-
-  // Retornamos iv:authTag:ciphertext delimitado por dos puntos
-  return `${iv.toString('hex')}:${authTag}:${encrypted}`;
+  return [iv, tag, data].map(b => b.toString('base64')).join('.');
 }
 
 /**
- * Descifra un payload cifrado con AES-256-GCM y valida la autenticidad
+ * Descifrado AES-256-GCM según la especificación exacta del documento:
  * 
- * @param {string} encryptedPayload - Formato iv:authTag:ciphertext
- * @param {string} [aad] - Additional Authenticated Data opcional
+ * @param {string} payload - Formato iv.tag.data en base64
  * @returns {string} Texto plano original
  */
-export function decryptAESGCM(encryptedPayload, aad = '') {
-  if (!encryptedPayload) {
+export function decryptAESGCM(payload) {
+  if (!payload) {
     return null;
   }
 
-  const parts = encryptedPayload.split(':');
+  const parts = payload.split('.');
   if (parts.length !== 3) {
-    throw new Error('Formato de carga cifrada inválido. Se esperaba iv:authTag:ciphertext');
+    throw new Error('Formato de carga cifrada inválido. Se esperaba iv.tag.data en base64');
   }
 
-  const [ivHex, tagHex, cipherHex] = parts;
+  const [iv, tag, data] = parts.map(s => Buffer.from(s, 'base64'));
+  const decipher = crypto.createDecipheriv(ALGORITHM, MASTER_KEY, iv);
+  decipher.setAuthTag(tag); // Falla si el dato fue alterado (integridad autenticada)
 
-  const iv = Buffer.from(ivHex, 'hex');
-  const authTag = Buffer.from(tagHex, 'hex');
-
-  if (iv.length !== IV_LENGTH || authTag.length !== TAG_LENGTH) {
-    throw new Error('Parámetros criptográficos inválidos en la carga cifrada');
-  }
-
-  const decipher = crypto.createDecipheriv(ALGORITHM, MASTER_KEY, iv, {
-    authTagLength: TAG_LENGTH
-  });
-
-  decipher.setAuthTag(authTag);
-
-  if (aad) {
-    decipher.setAAD(Buffer.from(aad, 'utf8'));
-  }
-
-  let decrypted = decipher.update(cipherHex, 'hex', 'utf8');
-  decrypted += decipher.final('utf8');
-
-  return decrypted;
+  return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
 }
 
 /**
- * Genera un token aleatorio criptográficamente seguro
- * @param {number} bytes - Cantidad de bytes aleatorios (default 32 = 64 hex chars)
+ * Enmascara dato sensible de perfil según RF-05: (***-***-1234)
+ * @param {string} rawData
+ * @returns {string}
  */
-export function generateSecureToken(bytes = 32) {
-  return crypto.randomBytes(bytes).toString('hex');
+export function maskSensitiveData(rawData) {
+  if (!rawData) return null;
+  const str = String(rawData).trim();
+  if (str.length <= 4) {
+    return '***-' + str;
+  }
+  const lastFour = str.slice(-4);
+  return `***-***-${lastFour}`;
 }
 
 /**
- * Hashea un token para almacenarlo seguro en BD (evita robo de tokens en dumps)
+ * Genera un token aleatorio criptográficamente seguro de 32 bytes
+ */
+export function generateSecureToken() {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+/**
+ * Hashea un token con SHA-256 para almacenamiento en BD
  */
 export function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');

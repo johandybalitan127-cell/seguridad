@@ -33,9 +33,9 @@ export async function register(req, res, next) {
       role: 'user'
     });
 
-    // Si viene dato sensible, lo ciframos con AES-256-GCM usando el user.id como AAD
+    // Si viene dato sensible, lo ciframos con AES-256-GCM
     if (sensitiveProfileData) {
-      user.encryptedSensitiveProfileData = encryptAESGCM(sensitiveProfileData, user.id);
+      user.encryptedSensitiveProfileData = encryptAESGCM(sensitiveProfileData);
       await user.save();
     }
 

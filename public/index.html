@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureVault - Sistema Seguro</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #111827; border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.3rem; font-weight: bold; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+    .badge { padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.75rem; font-weight: bold; }
+    .badge-admin { background: #818cf8; color: #1e1b4b; }
+    .badge-user { background: #38bdf8; color: #082f49; }
+    .nav-links { display: flex; gap: 1rem; align-items: center; }
+    button, .btn { background: var(--accent); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: #dc2626; }
+    .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; width: 100%; flex: 1; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.4rem; color: var(--text-muted); font-size: 0.85rem; font-weight: 500; }
+    input, textarea, select { width: 100%; padding: 0.7rem; background: #0f172a; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.95rem; }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .note-card { background: #131c2e; border: 1px solid var(--border); border-radius: 6px; padding: 1rem; position: relative; }
+    .note-card h4 { margin-bottom: 0.5rem; color: #a5b4fc; }
+    .note-card p { color: #cbd5e1; font-size: 0.9rem; white-space: pre-wrap; margin-bottom: 1rem; }
+    .note-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .alert { padding: 0.8rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.9rem; }
+    .alert-success { background: #064e3b; color: #6ee7b7; border: 1px solid #047857; }
+    .alert-danger { background: #7f1d1d; color: #fca5a5; border: 1px solid #b91c1c; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; }
+    .status-SUCCESS { color: #34d399; font-weight: bold; }
+    .status-FAILURE { color: #f87171; font-weight: bold; }
+    .status-WARNING { color: #fbbf24; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <span>🛡️ SecureVault</span>
+      <span id="roleBadge" style="display:none;" class="badge"></span>
+    </div>
+    <div class="nav-links">
+      <span id="userGreeting" style="display:none; color: var(--text-muted); font-size: 0.9rem;"></span>
+      <button id="adminBtn" style="display:none;" class="btn-secondary" onclick="switchView('adminView')">Panel Admin</button>
+      <button id="notesBtn" style="display:none;" class="btn-secondary" onclick="switchView('notesView')">Mis Notas</button>
+      <button id="profileBtn" style="display:none;" class="btn-secondary" onclick="switchView('profileView')">Mi Perfil</button>
+      <button id="logoutBtn" style="display:none;" class="btn-danger" onclick="logout()">Cerrar Sesión</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="alertBox" style="display:none;" class="alert"></div>
+
+    <!-- VISTA AUTENTICACIÓN (LOGIN / REGISTRO / FORGOT) -->
+    <div id="authView" class="tab-content active">
+      <div style="max-width: 440px; margin: 2rem auto;">
+        <!-- LOGIN FORM -->
+        <div id="loginCard" class="card">
+          <h2 style="margin-bottom: 1rem;">Iniciar Sesión Segura</h2>
+          <form onsubmit="handleLogin(event)">
+            <div class="form-group">
+              <label>Correo Electrónico</label>
+              <input type="email" id="loginEmail" required autocomplete="username">
+            </div>
+            <div class="form-group">
+              <label>Contraseña</label>
+              <input type="password" id="loginPassword" required autocomplete="current-password">
+            </div>
+            <button type="submit" style="width: 100%; margin-top: 0.5rem;">Ingresar</button>
+          </form>
+          <div style="display: flex; justify-content: space-between; margin-top: 1rem; font-size: 0.85rem;">
+            <a href="#" style="color: var(--accent);" onclick="toggleAuthForm('forgot')">¿Olvidó su contraseña?</a>
+            <a href="#" style="color: var(--accent);" onclick="toggleAuthForm('register')">Crear cuenta</a>
+          </div>
+        </div>
+
+        <!-- REGISTER FORM -->
+        <div id="registerCard" class="card" style="display: none;">
+          <h2 style="margin-bottom: 1rem;">Crear Cuenta Segura</h2>
+          <form onsubmit="handleRegister(event)">
+            <div class="form-group">
+              <label>Nombre Completo</label>
+              <input type="text" id="regName" required>
+            </div>
+            <div class="form-group">
+              <label>Correo Electrónico</label>
+              <input type="email" id="regEmail" required autocomplete="username">
+            </div>
+            <div class="form-group">
+              <label>Contraseña (Mín. 12 caracteres, mayúscula, número y símbolo)</label>
+              <input type="password" id="regPassword" required autocomplete="new-password">
+            </div>
+            <div class="form-group">
+              <label>Dato Sensible del Perfil (Se cifrará con AES-256-GCM)</label>
+              <input type="text" id="regSensitive" placeholder="Ej: DNI, Pasaporte, Cédula">
+            </div>
+            <button type="submit" style="width: 100%;">Registrarse</button>
+          </form>
+          <div style="text-align: center; margin-top: 1rem; font-size: 0.85rem;">
+            <a href="#" style="color: var(--accent);" onclick="toggleAuthForm('login')">¿Ya tiene cuenta? Iniciar Sesión</a>
+          </div>
+        </div>
+
+        <!-- FORGOT PASSWORD FORM -->
+        <div id="forgotCard" class="card" style="display: none;">
+          <h2 style="margin-bottom: 1rem;">Recuperar Contraseña</h2>
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Se generará un token criptográfico de un solo uso con expiración de 15 minutos.</p>
+          <form onsubmit="handleForgotPassword(event)">
+            <div class="form-group">
+              <label>Correo Electrónico Registrado</label>
+              <input type="email" id="forgotEmail" required>
+            </div>
+            <button type="submit" style="width: 100%;">Generar Token</button>
+          </form>
+          <div style="text-align: center; margin-top: 1rem; font-size: 0.85rem;">
+            <a href="#" style="color: var(--accent);" onclick="toggleAuthForm('login')">Volver al inicio de sesión</a>
+          </div>
+        </div>
+
+        <!-- RESET PASSWORD FORM -->
+        <div id="resetCard" class="card" style="display: none;">
+          <h2 style="margin-bottom: 1rem;">Restablecer Contraseña</h2>
+          <form onsubmit="handleResetPassword(event)">
+            <div class="form-group">
+              <label>Token de Recuperación</label>
+              <input type="text" id="resetToken" required>
+            </div>
+            <div class="form-group">
+              <label>Nueva Contraseña Segura</label>
+              <input type="password" id="resetNewPassword" required>
+            </div>
+            <button type="submit" style="width: 100%;">Actualizar Contraseña</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA PRINCIPAL: NOTAS PRIVADAS -->
+    <div id="notesView" class="tab-content">
+      <div class="card">
+        <h3>📝 Crear Nueva Nota Cifrada (AES-256-GCM)</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Cada nota se cifra en el backend usando una clave AES de 256 bits y un IV único antes de guardarse en base de datos.</p>
+        <form onsubmit="handleCreateNote(event)">
+          <div class="form-group">
+            <label>Título de la Nota</label>
+            <input type="text" id="noteTitle" required placeholder="Ej: Llaves de acceso privadas">
+          </div>
+          <div class="form-group">
+            <label>Contenido Privado</label>
+            <textarea id="noteContent" rows="3" required placeholder="Escriba su información sensible aquí..."></textarea>
+          </div>
+          <button type="submit">Cifrar y Guardar Nota</button>
+        </form>
+      </div>
+
+      <h3 style="margin-bottom: 1rem;">Tus Notas Privadas</h3>
+      <div id="notesGrid" class="grid">
+        <p style="color: var(--text-muted);">Cargando notas...</p>
+      </div>
+    </div>
+
+    <!-- VISTA PERFIL -->
+    <div id="profileView" class="tab-content">
+      <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <h3>👤 Tu Perfil Seguro</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">Visualiza y actualiza tus datos. El dato sensible está protegido por cifrado autenticado.</p>
+        <form onsubmit="handleUpdateProfile(event)">
+          <div class="form-group">
+            <label>Nombre</label>
+            <input type="text" id="profName" required>
+          </div>
+          <div class="form-group">
+            <label>Correo Electrónico (No modificable)</label>
+            <input type="email" id="profEmail" disabled style="opacity: 0.6;">
+          </div>
+          <div class="form-group">
+            <label>Dato Sensible del Perfil (Cifrado AES-256-GCM)</label>
+            <input type="text" id="profSensitive" placeholder="Actualizar dato confidencial">
+          </div>
+          <button type="submit">Guardar Cambios de Perfil</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- VISTA ADMINISTRADOR -->
+    <div id="adminView" class="tab-content">
+      <div class="card">
+        <h3>🛡️ Panel de Administración - Control de Accesos (RBAC)</h3>
+        <div style="margin-top: 1rem;">
+          <h4>Usuarios Registrados</h4>
+          <div style="overflow-x: auto;">
+            <table id="usersTable">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Creado</th><th>Acción</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📜 Bitácora de Eventos de Seguridad (AuditLog - OWASP A09)</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">Monitoreo en tiempo real de inicios de sesión, creaciones, modificaciones y accesos no autorizados.</p>
+        <div style="overflow-x: auto;">
+          <table id="logsTable">
+            <thead>
+              <tr>
+                <th>Fecha/Hora</th><th>Acción</th><th>Estado</th><th>IP</th><th>Usuario ID</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+
+    function showAlert(msg, isSuccess = true) {
+      const el = document.getElementById('alertBox');
+      el.className = isSuccess ? 'alert alert-success' : 'alert alert-danger';
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      if (viewId === 'notesView') loadNotes();
+      if (viewId === 'adminView') loadAdminData();
+      if (viewId === 'profileView') loadProfile();
+    }
+
+    function toggleAuthForm(form) {
+      document.getElementById('loginCard').style.display = form === 'login' ? 'block' : 'none';
+      document.getElementById('registerCard').style.display = form === 'register' ? 'block' : 'none';
+      document.getElementById('forgotCard').style.display = form === 'forgot' ? 'block' : 'none';
+      document.getElementById('resetCard').style.display = form === 'reset' ? 'block' : 'none';
+    }
+
+    function updateUIForUser(user) {
+      currentUser = user;
+      if (user) {
+        document.getElementById('authView').classList.remove('active');
+        document.getElementById('notesBtn').style.display = 'inline-block';
+        document.getElementById('profileBtn').style.display = 'inline-block';
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        document.getElementById('userGreeting').style.display = 'inline-block';
+        document.getElementById('userGreeting').textContent = `${user.name} (${user.email})`;
+        
+        const badge = document.getElementById('roleBadge');
+        badge.style.display = 'inline-block';
+        badge.className = `badge ${user.role === 'admin' ? 'badge-admin' : 'badge-user'}`;
+        badge.textContent = user.role.toUpperCase();
+
+        if (user.role === 'admin') {
+          document.getElementById('adminBtn').style.display = 'inline-block';
+        } else {
+          document.getElementById('adminBtn').style.display = 'none';
+        }
+
+        switchView('notesView');
+      } else {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.getElementById('authView').classList.add('active');
+        document.getElementById('notesBtn').style.display = 'none';
+        document.getElementById('profileBtn').style.display = 'none';
+        document.getElementById('adminBtn').style.display = 'none';
+        document.getElementById('logoutBtn').style.display = 'none';
+        document.getElementById('userGreeting').style.display = 'none';
+        document.getElementById('roleBadge').style.display = 'none';
+        toggleAuthForm('login');
+      }
+    }
+
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/user/profile');
+        if (res.ok) {
+          const data = await res.json();
+          updateUIForUser(data.data.user);
+        } else {
+          updateUIForUser(null);
+        }
+      } catch {
+        updateUIForUser(null);
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert('Sesión iniciada con éxito');
+        updateUIForUser(data.data.user);
+      } else {
+        showAlert(data.message || 'Error al iniciar sesión', false);
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+      const sensitiveProfileData = document.getElementById('regSensitive').value;
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, sensitiveProfileData })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert('Cuenta creada exitosamente. Inicie sesión.');
+        toggleAuthForm('login');
+        document.getElementById('loginEmail').value = email;
+      } else {
+        const errorText = data.errors ? data.errors.map(err => err.message).join(' | ') : data.message;
+        showAlert(errorText, false);
+      }
+    }
+
+    async function handleForgotPassword(e) {
+      e.preventDefault();
+      const email = document.getElementById('forgotEmail').value;
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert(data.message);
+        if (data.resetToken) {
+          document.getElementById('resetToken').value = data.resetToken;
+          toggleAuthForm('reset');
+          showAlert('Modo laboratorio: Token generado automáticamente en el campo', true);
+        }
+      } else {
+        showAlert(data.message, false);
+      }
+    }
+
+    async function handleResetPassword(e) {
+      e.preventDefault();
+      const token = document.getElementById('resetToken').value;
+      const newPassword = document.getElementById('resetNewPassword').value;
+
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert(data.message);
+        toggleAuthForm('login');
+      } else {
+        showAlert(data.message, false);
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      showAlert('Sesión cerrada');
+      updateUIForUser(null);
+    }
+
+    async function loadNotes() {
+      const res = await fetch('/api/notes');
+      const container = document.getElementById('notesGrid');
+      if (res.ok) {
+        const data = await res.json();
+        const notes = data.data.notes;
+        if (notes.length === 0) {
+          container.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">No tienes notas cifradas guardadas todavía.</p>';
+          return;
+        }
+        container.innerHTML = notes.map(n => `
+          <div class="note-card">
+            <h4>${escapeHtml(n.title)}</h4>
+            <p>${escapeHtml(n.content)}</p>
+            <div class="note-meta">
+              <span>${new Date(n.createdAt).toLocaleDateString()}</span>
+              <button class="btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="deleteNote('${n.id}')">Eliminar</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function handleCreateNote(e) {
+      e.preventDefault();
+      const title = document.getElementById('noteTitle').value;
+      const content = document.getElementById('noteContent').value;
+
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content })
+      });
+      if (res.ok) {
+        showAlert('Nota cifrada y guardada correctamente');
+        document.getElementById('noteTitle').value = '';
+        document.getElementById('noteContent').value = '';
+        loadNotes();
+      } else {
+        const data = await res.json();
+        showAlert(data.message, false);
+      }
+    }
+
+    async function deleteNote(id) {
+      if (!confirm('¿Seguro que deseas eliminar esta nota cifrada?')) return;
+      const res = await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        showAlert('Nota eliminada');
+        loadNotes();
+      }
+    }
+
+    async function loadProfile() {
+      const res = await fetch('/api/user/profile');
+      if (res.ok) {
+        const data = await res.json();
+        const u = data.data.user;
+        document.getElementById('profName').value = u.name;
+        document.getElementById('profEmail').value = u.email;
+        document.getElementById('profSensitive').value = u.sensitiveProfileData || '';
+      }
+    }
+
+    async function handleUpdateProfile(e) {
+      e.preventDefault();
+      const name = document.getElementById('profName').value;
+      const sensitiveProfileData = document.getElementById('profSensitive').value;
+
+      const res = await fetch('/api/user/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, sensitiveProfileData })
+      });
+      if (res.ok) {
+        showAlert('Perfil actualizado y dato sensible recifrado con AES-256-GCM');
+        checkSession();
+      } else {
+        const data = await res.json();
+        showAlert(data.message, false);
+      }
+    }
+
+    async function loadAdminData() {
+      const usersRes = await fetch('/api/admin/users');
+      if (usersRes.ok) {
+        const data = await usersRes.json();
+        const tbody = document.querySelector('#usersTable tbody');
+        tbody.innerHTML = data.data.users.map(u => `
+          <tr>
+            <td style="font-family: monospace;">${u.id.substring(0, 8)}...</td>
+            <td>${escapeHtml(u.name)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td><span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
+            <td>${new Date(u.createdAt).toLocaleDateString()}</td>
+            <td>
+              ${u.id !== currentUser.id ? `
+                <button class="btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="toggleRole('${u.id}', '${u.role === 'admin' ? 'user' : 'admin'}')">
+                  Hacer ${u.role === 'admin' ? 'Usuario' : 'Admin'}
+                </button>
+              ` : '<em>(Tú)</em>'}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const logsRes = await fetch('/api/admin/audit-logs');
+      if (logsRes.ok) {
+        const data = await logsRes.json();
+        const tbody = document.querySelector('#logsTable tbody');
+        tbody.innerHTML = data.data.logs.map(l => `
+          <tr>
+            <td>${new Date(l.createdAt).toLocaleTimeString()}</td>
+            <td><code>${l.action}</code></td>
+            <td class="status-${l.status}">${l.status}</td>
+            <td>${l.ipAddress || '-'}</td>
+            <td style="font-family: monospace;">${l.userId ? l.userId.substring(0, 8) + '...' : 'Anónimo'}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function toggleRole(userId, newRole) {
+      const res = await fetch(`/api/admin/users/${userId}/role`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: newRole })
+      });
+      if (res.ok) {
+        showAlert(`Rol cambiado a ${newRole}`);
+        loadAdminData();
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Inicializar comprobación de sesión al cargar
+    checkSession();
+  </script>
+</body>
+</html>

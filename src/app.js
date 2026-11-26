@@ -64,6 +64,9 @@ app.use(
 // Health check público (Funcionalidad 9)
 app.use('/', healthRoutes);
 
+// Servir interfaz web estática
+app.use(express.static('public'));
+
 // Rutas de la API
 app.use('/api/auth', authRoutes);
 app.use('/api/user', userRoutes);

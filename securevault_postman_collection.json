@@ -1,0 +1,92 @@
+{
+  "info": {
+    "name": "SecureVault API - Lab Tests",
+    "_postman_id": "securevault-api-collection-2026",
+    "description": "Colección completa de pruebas para SecureVault",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Auth - Register",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Carlos Test\",\n  \"email\": \"carlos@securevault.local\",\n  \"password\": \"PasswordSecure#2026!\",\n  \"sensitiveProfileData\": \"SSN-999-88-7777\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"carlos@securevault.local\",\n  \"password\": \"PasswordSecure#2026!\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Auth - Forgot Password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/forgot-password",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"carlos@securevault.local\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Notes - List Notes",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notes"
+      }
+    },
+    {
+      "name": "Notes - Create Encrypted Note",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/notes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Clave API de Producción\",\n  \"content\": \"sk_live_9849204918239012830129\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      }
+    },
+    {
+      "name": "Admin - List Users",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users"
+      }
+    },
+    {
+      "name": "Admin - View Audit Logs",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/audit-logs"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ]
+}

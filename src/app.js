@@ -26,7 +26,20 @@ export const sessionStore = new SequelizeStore({
 });
 
 // OWASP A05: Helmet para cabeceras HTTP seguras
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrcAttr: ["'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:"],
+        connectSrc: ["'self'"]
+      }
+    }
+  })
+);
 
 // CORS controlado
 app.use(cors({
@@ -51,11 +64,11 @@ app.use(
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
-    name: '__Secure-vault-sid', // Prefijo seguro de cookie
+    name: 'vault_sid', // Nombre estándar de cookie para HTTP (los navegadores rechazan el prefijo __Secure- si no es HTTPS)
     cookie: {
       httpOnly: true, // Mitiga robo por XSS
-      secure: env.NODE_ENV === 'production', // Requiere HTTPS en prod
-      sameSite: 'strict', // Mitiga CSRF
+      secure: env.NODE_ENV === 'production', // Requiere HTTPS solo en prod
+      sameSite: 'lax', // Lax permite compatibilidad fluida con navegación local
       maxAge: 24 * 60 * 60 * 1000 // 24 horas
     }
   })
